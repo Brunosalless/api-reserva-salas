@@ -1,30 +1,14 @@
 
 import os
 
-import bcrypt
 from dotenv import load_dotenv
 from sqlalchemy import select
 
+from app.core.security import hash_password
 from app.database import SessionLocal
 from app.models import User
 
 load_dotenv()
-
-
-def gerar_hash_senha(senha: str) -> str:
-    senha_bytes = senha.encode("utf-8")
-
-    if len(senha_bytes) > 72:
-        raise ValueError("A senha não pode ultrapassar 72 bytes.")
-
-    return bcrypt.hashpw(senha_bytes, bcrypt.gensalt()).decode("utf-8")
-
-
-def verificar_senha(senha: str, senha_hash: str) -> bool:
-    return bcrypt.checkpw(
-        senha.encode("utf-8"),
-        senha_hash.encode("utf-8"),
-    )
 
 
 def main() -> None:
@@ -51,7 +35,7 @@ def main() -> None:
         admin = User(
             nome="Administrador",
             email=admin_email,
-            senha_hash=gerar_hash_senha(admin_password),
+            senha_hash=hash_password(admin_password),
             papel="admin",
         )
 
