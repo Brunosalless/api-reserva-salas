@@ -56,6 +56,58 @@ uvicorn app.main:app
 | `requirements.txt` | Lista de bibliotecas necessario para gerar o projeto e instalar em qualquer maquin  |
 | `.env.example` | E necessario para mostrar os nomes das variaveis de ambiente para configurar a aplicação |
 
+## Módulo de segurança
+
+As funções de `app.core.security` atendem ao cadastro, ao login e à autorização.
+
+### Configuração do JWT
+
+Preencha as variáveis abaixo no `.env` ou no ambiente do processo. Para gerar uma chave aleatória para `HS256`, execute `python -c "import secrets; print(secrets.token_urlsafe(32))"` e guarde a saída em `SECRET_KEY`.
+
+| Variável | Valor |
+| --- | --- |
+| `SECRET_KEY` | Chave obrigatória para assinar e validar os tokens. Use pelo menos 32 bytes para `HS256`, 48 para `HS384` ou 64 para `HS512`. |
+| `ALGORITHM` | Algoritmo de assinatura. O padrão é `HS256`. Também aceita `HS384` e `HS512`. |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do token em minutos, como um inteiro positivo. O padrão é 60. |
+
+### Funções disponíveis
+
+| Função | Parâmetros, retorno e erros |
+| --- | --- |
+| `hash_password(password: str) -> str` | Recebe a senha em texto e retorna o hash bcrypt com salt aleatório. Levanta `ValueError` se a senha não puder ser codificada em UTF-8 ou exceder 72 bytes nessa codificação. |
+| `verify_password(password: str, hashed_password: str) -> bool` | Recebe a senha informada e o hash salvo. Retorna `True` se corresponderem e `False` em caso de divergência, hash inválido ou senha incompatível com os limites de codificação e tamanho. |
+| `create_access_token(user_id: int) -> str` | Recebe o ID inteiro positivo do usuário e retorna um JWT assinado. O token contém `sub` com o ID em texto decimal, `iat` com o instante de emissão e `exp` com a expiração. Levanta `ValueError` se o ID for inválido e `RuntimeError` se a configuração do JWT for inválida. |
+| `decode_access_token(token: str) -> dict` | Recebe o JWT e retorna seu payload após validar assinatura, expiração e campos obrigatórios. Levanta `jwt.InvalidTokenError` quando o token é inválido e sua subclasse `jwt.ExpiredSignatureError` quando está expirado. Configuração inválida levanta `RuntimeError`. |
+
+### Exemplos de integração
+
+```python
+from jwt import InvalidTokenError
+
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
+
+# Cadastro (#9). Salve o valor no campo User.senha_hash.
+senha_hash = hash_password(senha_informada)
+
+# Login (#10). Após buscar o usuário, valide a senha antes de emitir o token.
+if verify_password(senha_informada, usuario.senha_hash):
+    token = create_access_token(usuario.id)
+
+# Autorização (#11). Valide o token antes de buscar o usuário pelo ID.
+try:
+    payload = decode_access_token(token_recebido)
+except InvalidTokenError:
+    # A camada HTTP deve responder com 401.
+    usuario_id = None
+else:
+    usuario_id = int(payload["sub"])
+```
+
 ## Equipe
 
 - Bruno Candido Salles ([@Brunosalless](https://github.com/Brunosalless))
