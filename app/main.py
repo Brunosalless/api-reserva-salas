@@ -5,6 +5,7 @@ from starlette.exceptions import HTTPException
 from app.core.errors import http_exception_handler, request_validation_error_handler
 from app.routers.health import router as health_router
 from app.routers.rooms import router as rooms_router
+from app.routers.login import router as login_router
 
 app = FastAPI()
 
@@ -13,3 +14,4 @@ app.add_exception_handler(HTTPException, http_exception_handler)
 
 app.include_router(health_router)
 app.include_router(rooms_router)
+app.include_router(login_router)
