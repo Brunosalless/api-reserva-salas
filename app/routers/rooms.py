@@ -5,14 +5,10 @@ from sqlalchemy import select, func
 from app.database import get_db
 from app.models.room import Room
 from app.schemas.room import RoomCreate, RoomRead, RoomPage
-
+from app.core.dependencies import verificar_admin
 
 router = APIRouter(prefix="/api/rooms", tags=["salas"])
 
-
-def verificar_admin():
-    # TODO: Por enquanto não faz nada, porque o login ainda não existe, mas futuramente vai verificar se o usuário é admin
-    pass
 
 
 @router.post("", response_model=RoomRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(verificar_admin)])
