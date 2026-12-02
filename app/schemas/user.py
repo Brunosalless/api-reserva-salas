@@ -16,6 +16,14 @@ class UserCreate(BaseModel):
         if not value.strip():
             raise ValueError("A senha não pode ser vazia ou conter apenas espaços.")
         return value
+    
+    @field_validator("senha")
+    @classmethod
+    def validar_tamanho_senha(cls, senha: str) -> str:
+        if len(senha.encode("utf-8")) > 72:
+            raise ValueError("A senha não pode ultrapassar 72 bytes.")
+
+        return senha
 
 
 class UserRead(BaseModel):
